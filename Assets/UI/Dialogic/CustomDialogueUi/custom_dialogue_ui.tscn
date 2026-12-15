@@ -50,13 +50,6 @@ apply_overrides_on_ready = true
 
 [node name="ExampleHistoryScene" parent="." unique_id=145428705 instance=ExtResource("14_uaepb")]
 visible = false
-font_use_global_size = true
-font_custom_size = 15
-font_use_global_fonts = true
-font_custom_normal = ""
-font_custom_bold = ""
-font_custom_italics = ""
-disabled = false
 apply_overrides_on_ready = true
 
 [node name="@Control@103908" parent="." unique_id=1234476380 instance=ExtResource("2_exs3w")]
@@ -81,11 +74,4 @@ apply_overrides_on_ready = true
 apply_overrides_on_ready = true
 
 [node name="@Control@103921" parent="." unique_id=248406672 instance=ExtResource("14_uaepb")]
-font_use_global_size = true
-font_custom_size = 15
-font_use_global_fonts = true
-font_custom_normal = ""
-font_custom_bold = ""
-font_custom_italics = ""
-disabled = false
 apply_overrides_on_ready = true

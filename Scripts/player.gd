@@ -27,6 +27,7 @@ extends CharacterBody3D
 @export var crouch_camera_y := 0.5  # Camera height when crouching
 @export var stand_camera_y := 1.5   # Camera height when standing
 @export var crouch_lerp_speed := 12.0
+@export var camera_ceiling_clearance := 0.1
 
 @onready var camera_pivot := $CameraPivot
 @onready var camera := $CameraPivot/Camera3D
@@ -62,10 +63,13 @@ func _ready():
 
 func _unhandled_input(event):
 	if event is InputEventMouseMotion:
-		handle_mouse_look(event)
+		if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+			handle_mouse_look(event)
 
 	if Input.is_action_just_pressed("ui_cancel"):
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	elif event is InputEventMouseButton and event.pressed:
+		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 # --------------------
 # Mouse look
@@ -152,7 +156,7 @@ func handle_movement(delta):
 # Jumping
 # --------------------
 func handle_jump():
-	if is_on_floor() and Input.is_action_just_pressed("jump") and not is_crouching:
+	if is_on_floor() and Input.is_action_just_pressed("jump") and not is_crouching and can_jump():
 		velocity.y = jump_force
 
 # --------------------
@@ -187,12 +191,33 @@ func handle_crouch(delta):
 	capsule.height = lerp(capsule.height, target_height, crouch_lerp_speed * delta)
 
 	var target_cam_y := crouch_camera_y if is_crouching else stand_camera_y
+	target_cam_y = get_camera_height_limit(target_cam_y)
 
 	# Move camera pivot instead of camera
 	camera_pivot.position.y = lerp(camera_pivot.position.y, target_cam_y, crouch_lerp_speed * delta)
 
 	# Keep camera at origin relative to pivot
 	camera.position.y = 0
+
+func get_camera_height_limit(desired_height: float) -> float:
+	var start := global_position + Vector3.UP * camera_ceiling_clearance
+	var end := global_position + Vector3.UP * (desired_height + camera_ceiling_clearance)
+	var query := PhysicsRayQueryParameters3D.create(start, end)
+	query.exclude = [self]
+	query.collision_mask = collision_mask
+	query.collide_with_areas = false
+
+	var result := get_world_3d().direct_space_state.intersect_ray(query)
+	if result.is_empty():
+		return desired_height
+
+	var hit_position: Vector3 = result["position"]
+	return max(camera_ceiling_clearance, global_position.distance_to(hit_position) - camera_ceiling_clearance)
+
+func can_jump() -> bool:
+	var jump_height := jump_force * jump_force / (2.0 * gravity)
+	var required_height := stand_camera_y + jump_height
+	return get_camera_height_limit(required_height) >= required_height - camera_ceiling_clearance
 
 # Check if there's enough headroom to stand up
 func can_stand_up() -> bool:
@@ -246,6 +271,7 @@ func update_camera_pitch():
 func die():
 	print("Player died! Game Over.")
 	health = 100
+	velocity = Vector3.ZERO
 	global_position = Vector3.ZERO
 
 # --------------------

@@ -22,6 +22,16 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
+[node name="InteractionPrompt" type="Label" parent="."]
+layout_mode = 0
+offset_left = 520.0
+offset_top = 620.0
+offset_right = 760.0
+offset_bottom = 660.0
+text = "Press E to interact"
+horizontal_alignment = 1
+visible = false
+
 [node name="CrosshairLayer" type="CanvasLayer" parent="." unique_id=1140195177]
 layer = 10
 script = ExtResource("2_xgg6n")

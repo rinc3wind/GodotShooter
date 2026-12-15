@@ -8,6 +8,7 @@ class_name Monster
 @export var speed := 4.0
 @export var detection_range := 20.0
 @export var attack_range := 2.0
+@export var visibility_check_interval := 0.1
 
 # --------------------
 # References
@@ -21,6 +22,8 @@ var current_health: int
 var is_attacking := false
 var is_awake := false
 var is_dead := false
+var _visibility_check_timer := 0.0
+var _can_see_player := false
 
 # Damage accumulation (batches multiple hits in one frame)
 var damage_this_frame := 0
@@ -59,10 +62,15 @@ func _physics_process(delta):
 	
 	if is_dead or is_attacking or player == null or is_playing_damage_animation:
 		return
+
+	_visibility_check_timer -= delta
+	if _visibility_check_timer <= 0.0:
+		_visibility_check_timer = visibility_check_interval
+		_can_see_player = can_see_player()
 	
 	# Wake up check
 	if not is_awake:
-		if can_see_player():
+		if _can_see_player:
 			is_awake = true
 			on_wake_up()
 		else:
@@ -71,7 +79,7 @@ func _physics_process(delta):
 	# Behavior when awake
 	var distance_to_player := global_position.distance_to(player.global_position)
 	
-	if distance_to_player <= attack_range and can_see_player():
+	if distance_to_player <= attack_range and _can_see_player:
 		start_attack()
 	else:
 		move_toward_player(delta)
@@ -153,11 +161,20 @@ func die():
 	on_death()
 	
 	# Default: remove after death animation
-	$CollisionShape3D.queue_free()
-	$NavigationAgent3D.queue_free()
-	$RayCast3D.queue_free()	
-	await get_tree().create_timer(100).timeout
-	queue_free()
+	for child_path in [&"CollisionShape3D", &"NavigationAgent3D", &"RayCast3D"]:
+		var child := get_node_or_null(NodePath(child_path))
+		if child:
+			child.queue_free()
+
+	var death_duration := 0.5
+	if sprite and sprite.sprite_frames and sprite.sprite_frames.has_animation("death"):
+		var fps := sprite.sprite_frames.get_animation_speed("death")
+		if fps > 0:
+			death_duration = float(sprite.sprite_frames.get_frame_count("death")) / fps
+
+	await get_tree().create_timer(death_duration).timeout
+	if is_instance_valid(self):
+		queue_free()
 
 # --------------------
 # Detection

@@ -30,7 +30,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_lc3a7")
 }],
-"loop": false,
+"loop": 0,
 "name": &"idle",
 "speed": 5.0
 }, {
@@ -38,7 +38,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_c8rvf")
 }],
-"loop": false,
+"loop": 0,
 "name": &"reload",
 "speed": 5.0
 }, {
@@ -46,7 +46,7 @@ animations = [{
 "duration": 0.6,
 "texture": SubResource("AtlasTexture_as4v2")
 }],
-"loop": false,
+"loop": 0,
 "name": &"shoot",
 "speed": 5.0
 }]
@@ -82,22 +82,6 @@ curve = SubResource("Curve_as4v2")
 
 [node name="Player" type="CharacterBody3D" unique_id=2146751391]
 script = ExtResource("1_b26j0")
-walk_speed = null
-sprint_speed = null
-crouch_speed = null
-acceleration = null
-friction = null
-gravity = null
-jump_force = null
-mouse_sensitivity = null
-max_look_up = null
-max_look_down = null
-stand_height = null
-crouch_height = null
-crouch_camera_y = null
-stand_camera_y = null
-crouch_lerp_speed = null
-health = null
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=2140864228]
 transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, 0, 0, 0)

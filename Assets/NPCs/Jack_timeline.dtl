@@ -32,7 +32,7 @@ elif {Jack_s_quest.completed} == false and {Jack_s_quest.active} == true:
 	- Actually I don't give a fuck.
 		set {Jack_s_quest.active} = false
 		jump bye
-elif {Jack_s_quest.completed} == true and {Jack_s_quest.active} == false
+elif {Jack_s_quest.completed} == true and {Jack_s_quest.active} == false:
 	Jack: I heard gunshots. What happened?
 	- I got rid of some monsters behind this house.
 		jump thanks

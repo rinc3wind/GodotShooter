@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="DialogicStyle" format=3 uid="uid://4fvlxly4ijje"]
+[gd_resource type="Resource" script_class="DialogicStyle" format=3 uid="uid://dpvqst6lutiht"]
 
-[ext_resource type="PackedScene" path="res://Assets/UI/CustomDialogueUi2/custom_dialogue_ui_2.tscn" id="1_k4ss3"]
+[ext_resource type="PackedScene" uid="uid://clocnd1pggifr" path="res://Assets/UI/CustomDialogueUi2/custom_dialogue_ui_2.tscn" id="1_k4ss3"]
 [ext_resource type="Script" uid="uid://bwg6yncmh2cml" path="res://addons/dialogic/Resources/dialogic_style_layer.gd" id="1_r7nuh"]
 [ext_resource type="Script" uid="uid://dv08k6ljua6fm" path="res://addons/dialogic/Resources/dialogic_style.gd" id="2_kfmfp"]
 

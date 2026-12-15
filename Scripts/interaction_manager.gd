@@ -3,10 +3,12 @@ class_name InteractionManager
 
 @export var interaction_range := 3.0
 @export var interaction_raycast_from_center := true
+@export var check_interval := 0.05
 
 var camera: Camera3D
 var current_interactable: Interactable = null
 var player: CharacterBody3D
+var _check_timer := 0.0
 
 # UI reference (optional)
 var prompt_label: Label = null
@@ -16,12 +18,18 @@ func setup(cam: Camera3D, plr: CharacterBody3D):
 	player = plr
 	
 	# Try to find prompt label in HUD
-	var hud = get_tree().current_scene.get_node_or_null("HUD")
+	var scene: Node = get_tree().current_scene
+	var hud: Node = scene.get_node_or_null("HUD") if scene else null
+	if not hud and player:
+		hud = player.get_node_or_null("CameraPivot/Camera3D/HUD")
 	if hud:
 		prompt_label = hud.get_node_or_null("InteractionPrompt")
 
 func _process(_delta):
-	check_for_interactable()
+	_check_timer -= _delta
+	if _check_timer <= 0.0:
+		_check_timer = check_interval
+		check_for_interactable()
 	
 	# Handle interaction input
 	if Input.is_action_just_pressed("interact"):
