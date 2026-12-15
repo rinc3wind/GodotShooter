@@ -11,6 +11,8 @@ class_name Shotgun
 @export var damage_per_pellet := 4		# damage per pellet; default 6
 @export var recoil_kick := 2.2			# degrees
 @export var recoil_return := 18.0		# return speed
+@export var max_bullet_holes := 100
+@export var bullet_hole_lifetime := 20.0
 
 # --------------------
 # Sound effects
@@ -30,13 +32,20 @@ class_name Shotgun
 
 var fire_cooldown := 0.0
 var is_reloading := false
+var _sprite_frames: SpriteFrames
 
 func setup(cam: Camera3D):
 	super.setup(cam)  # Call parent setup
 	# Find sprite as child of camera
 	sprite = cam.get_node_or_null("WeaponSprite")
 	if sprite:
+		_sprite_frames = sprite.sprite_frames.duplicate(true)
 		sprite.animation_finished.connect(_on_animation_finished)
+		sprite.play(idle_animation)
+
+func on_equipped():
+	if sprite and _sprite_frames:
+		sprite.sprite_frames = _sprite_frames
 		sprite.play(idle_animation)
 
 func _ready():
@@ -88,6 +97,7 @@ func fire():
 
 	var space_state := get_world_3d().direct_space_state
 
+	_trim_bullet_holes()
 	for i in pellet_count:
 		fire_pellet(space_state)
 
@@ -161,6 +171,7 @@ func handle_hit(result: Dictionary):
 
 func create_bullet_hole(result):
 	var decal := Decal.new()
+	decal.add_to_group("bullet_decals")
 	get_tree().current_scene.add_child(decal)
 	decal.texture_albedo = preload("res://Assets/effects/bullet_hole.png")
 	var normal: Vector3 = result["normal"].normalized()
@@ -181,6 +192,12 @@ func create_bullet_hole(result):
 	decal.global_transform.basis = Basis(tangent, -normal, bitangent)
 	decal.size = Vector3(0.2, 0.2, 0.2)
 
-	# Destroy decal after 30 seconds
-	await get_tree().create_timer(30).timeout
+	await get_tree().create_timer(bullet_hole_lifetime).timeout
 	if is_instance_valid(decal): decal.queue_free()
+
+func _trim_bullet_holes() -> void:
+	var existing_holes := get_tree().get_nodes_in_group("bullet_decals")
+	while existing_holes.size() >= max_bullet_holes:
+		var oldest_hole: Node = existing_holes.pop_front()
+		if is_instance_valid(oldest_hole):
+			oldest_hole.queue_free()

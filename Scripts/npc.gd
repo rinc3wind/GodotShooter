@@ -20,11 +20,17 @@ func interact(_player):
 func _on_dialogue_started():
 	if not is_instance_valid(player):
 		return
-	player.is_in_dialogue = true
+	if player.has_method("set_dialogue_active"):
+		player.set_dialogue_active(true)
+	else:
+		player.is_in_dialogue = true
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
 func _on_dialogue_ended():
 	if not is_instance_valid(player):
 		return
-	player.is_in_dialogue = false
+	if player.has_method("set_dialogue_active"):
+		player.set_dialogue_active(false)
+	else:
+		player.is_in_dialogue = false
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)

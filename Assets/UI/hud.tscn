@@ -23,11 +23,18 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="InteractionPrompt" type="Label" parent="."]
-layout_mode = 0
-offset_left = 520.0
-offset_top = 620.0
-offset_right = 760.0
-offset_bottom = 660.0
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -120.0
+offset_top = 80.0
+offset_right = 120.0
+offset_bottom = 120.0
+grow_horizontal = 2
+grow_vertical = 2
 text = "Press E to interact"
 horizontal_alignment = 1
 visible = false
@@ -43,11 +50,13 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 
 [node name="Crosshair" type="TextureRect" parent="CrosshairLayer/CenterContainer" unique_id=752149052]
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 3
+mouse_filter = 2
 
 [node name="HealthAmmoLayer" type="CanvasLayer" parent="." unique_id=1740891204]
 script = ExtResource("1_uaf6y")

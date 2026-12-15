@@ -2,7 +2,13 @@
 
 [ext_resource type="Script" uid="uid://dwu4mwepv5lkq" path="res://Scripts/audio_stream_player_2d.gd" id="1_sr5jl"]
 [ext_resource type="PackedScene" uid="uid://c7daaabjo8by1" path="res://player.tscn" id="2_wicfy"]
-[ext_resource type="PackedScene" uid="uid://dpa4kfsk8cacj" path="res://level.tscn" id="3_wicfy"]
+[ext_resource type="PackedScene" uid="uid://dgkt6tjhbb0s7" path="res://GasStation.tscn" id="4_go42g"]
+[ext_resource type="PackedScene" uid="uid://dkcvehh8806y3" path="res://Assets/objects/Vesper_07.blend" id="4_sreuk"]
+[ext_resource type="Script" uid="uid://u82scf17ys8a" path="res://Scripts/car.gd" id="5_car"]
+[ext_resource type="PackedScene" uid="uid://dn3kdsehyrhwx" path="res://Levels/Neon_District.blend" id="6_tq6uv"]
+[ext_resource type="Script" uid="uid://54ec8tsotxma" path="res://Scripts/gas_station_collision.gd" id="7_level_collision"]
+[ext_resource type="PackedScene" uid="uid://byqieb5tcot7o" path="res://Assets/NPCs/Kate_Idle.glb" id="9_b3dy1"]
+[ext_resource type="Script" uid="uid://p851rv61s4xp" path="res://Scripts/kate_idle.gd" id="10_kate_idle"]
 
 [node name="Node3D" type="Node3D" unique_id=772939061]
 
@@ -12,4 +18,28 @@ script = ExtResource("1_sr5jl")
 [node name="Player" parent="." unique_id=2146751391 instance=ExtResource("2_wicfy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.560995, 1.8574126, 4.8802238)
 
-[node name="Level" parent="." unique_id=699368113 instance=ExtResource("3_wicfy")]
+[node name="Level2" parent="." unique_id=1259706656 instance=ExtResource("4_go42g")]
+
+[node name="Vesper_07" parent="." unique_id=1606816403 instance=ExtResource("4_sreuk")]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, -6.520881, 0, 11.741187)
+script = ExtResource("5_car")
+
+[node name="Neon_District" parent="." unique_id=1813614645 instance=ExtResource("6_tq6uv")]
+transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, -86.269, -0.075, -80.95)
+script = ExtResource("7_level_collision")
+
+[node name="Neon_District4" parent="." unique_id=838861095 instance=ExtResource("6_tq6uv")]
+transform = Transform3D(-6.9938224e-08, 0, -1.6, 0, 1.6, 0, 1.6, 0, -6.9938224e-08, 113.617, -0.075, -81.367)
+script = ExtResource("7_level_collision")
+
+[node name="Neon_District3" parent="." unique_id=1741716970 instance=ExtResource("6_tq6uv")]
+transform = Transform3D(-1.6, 0, -1.3987645e-07, 0, 1.6, 0, 1.3987645e-07, 0, -1.6, 105.883, -0.075, 110.635)
+script = ExtResource("7_level_collision")
+
+[node name="Neon_District2" parent="." unique_id=754365912 instance=ExtResource("6_tq6uv")]
+transform = Transform3D(-6.9938224e-08, 0, 1.6, 0, 1.6, 0, -1.6, 0, -6.9938224e-08, -86.269, 0.025, 111.098)
+script = ExtResource("7_level_collision")
+
+[node name="Kate_Idle" parent="." unique_id=547641939 instance=ExtResource("9_b3dy1")]
+transform = Transform3D(1.8, 0, 0, 0, 1.8, 0, 0, 0, 1.8, 6.732632, -2.3841858e-07, 3.439806)
+script = ExtResource("10_kate_idle")

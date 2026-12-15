@@ -5,12 +5,16 @@ class_name Weapon
 @export var clip_size: int		# Ammo per magazine
 @export var current_ammo: int	# Current total ammo (not in clip)
 @export var ammo_in_clip: int	# Ammo currently loaded in clip
+@export var inventory_size := Vector2i(1, 1)
 
 var camera: Camera3D
 var recoil_offset := 0.0
 
 func setup(cam: Camera3D):
 	camera = cam
+
+func on_equipped():
+	pass
 
 func get_recoil_offset() -> float:
 	return recoil_offset

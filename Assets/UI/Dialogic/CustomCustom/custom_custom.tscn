@@ -17,5 +17,4 @@ size_flags_vertical = 4
 apply_overrides_on_ready = true
 
 [node name="VN_ChoiceLayer" parent="." unique_id=1874232452 instance=ExtResource("6_0oa81")]
-offset_left = -314.0
 apply_overrides_on_ready = true

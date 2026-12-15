@@ -60,6 +60,13 @@ func cycle_crosshair():
 func set_visible_crosshair(is_visible: bool):
 	if crosshair:
 		crosshair.visible = is_visible
+		crosshair.scale = Vector2(crosshair_scale, crosshair_scale)
+		if is_visible:
+			call_deferred("_restore_crosshair_scale")
+
+func _restore_crosshair_scale() -> void:
+	if crosshair:
+		crosshair.scale = Vector2(crosshair_scale, crosshair_scale)
 
 # Change crosshair color (useful for hit markers)
 func set_color(color: Color):

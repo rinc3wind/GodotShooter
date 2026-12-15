@@ -44,6 +44,21 @@ extends CharacterBody3D
 var is_crouching := false
 var look_angle := 0.0
 var is_in_dialogue := false
+var is_inventory_open := false
+var is_map_open := false
+var is_in_vehicle := false
+var current_vehicle: Node3D
+var vehicle_camera_distance := 8.0
+var vehicle_camera_yaw_offset := 0.0
+var _camera_height_check_timer := 0.0
+var _camera_height_check_position := Vector3.INF
+var _camera_height_check_target := INF
+var _camera_height_limit_cache := 0.0
+
+@export var vehicle_camera_min_distance := 4.0
+@export var vehicle_camera_max_distance := 14.0
+@export var vehicle_camera_height := 3.0
+@export var vehicle_camera_follow_speed := 5.0
 
 const MAX_STEP_HEIGHT = 0.5
 var _snapped_to_stairs_last_frame := false
@@ -61,10 +76,52 @@ func _ready():
 	if weapon_manager:
 		weapon_manager.setup(camera)
 
-func _unhandled_input(event):
+func _input(event):
+	if event.is_action_pressed("map"):
+		var map_hud := get_node_or_null("CameraPivot/Camera3D/HUD/HealthAmmoLayer")
+		if map_hud and map_hud.has_method("toggle_map"):
+			map_hud.toggle_map()
+		return
+
+	if event.is_action_pressed("inventory"):
+		var hud := get_node_or_null("CameraPivot/Camera3D/HUD/HealthAmmoLayer")
+		if hud and hud.has_method("toggle_inventory"):
+			hud.toggle_inventory()
+		return
+
+	if event.is_action_pressed("interact") and is_in_vehicle:
+		if is_instance_valid(current_vehicle) and current_vehicle.has_method("exit_vehicle"):
+			current_vehicle.exit_vehicle(self)
+		return
+
+	if is_in_dialogue:
+		return
+	if is_inventory_open or is_map_open:
+		return
+
 	if event is InputEventMouseMotion:
 		if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 			handle_mouse_look(event)
+			if is_in_vehicle:
+				update_vehicle_camera_yaw_offset()
+
+	if is_in_vehicle:
+		if event is InputEventMouseButton and event.pressed:
+			if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+				vehicle_camera_distance = max(
+					vehicle_camera_min_distance,
+					vehicle_camera_distance - 1.0
+				)
+				update_vehicle_camera_position()
+			elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				vehicle_camera_distance = min(
+					vehicle_camera_max_distance,
+					vehicle_camera_distance + 1.0
+				)
+				update_vehicle_camera_position()
+		if Input.is_action_just_pressed("ui_cancel"):
+			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+		return
 
 	if Input.is_action_just_pressed("ui_cancel"):
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
@@ -89,7 +146,8 @@ func handle_mouse_look(event: InputEventMouseMotion):
 # Main physics loop
 # --------------------
 func _physics_process(delta):
-	if is_in_dialogue: return
+	if is_in_dialogue or is_inventory_open or is_in_vehicle or is_map_open: return
+	_camera_height_check_timer = maxf(_camera_height_check_timer - delta, 0.0)
 	if is_on_floor(): _last_frame_was_on_floor = Engine.get_physics_frames()
 
 	handle_crouch(delta)
@@ -103,8 +161,12 @@ func _physics_process(delta):
 	handle_flashlight()
 
 func _process(delta):
+	if is_map_open:
+		return
+	if is_in_vehicle:
+		update_camera_pitch()
 	# Forward weapon input to weapon manager
-	if weapon_manager:
+	if weapon_manager and not is_in_dialogue and not is_inventory_open and not is_in_vehicle:
 		weapon_manager.process_input(delta)
 
 # --------------------
@@ -199,7 +261,18 @@ func handle_crouch(delta):
 	# Keep camera at origin relative to pivot
 	camera.position.y = 0
 
-func get_camera_height_limit(desired_height: float) -> float:
+func get_camera_height_limit(desired_height: float, force_check := false) -> float:
+	var position_changed := _camera_height_check_position == Vector3.INF or (
+		global_position.distance_squared_to(_camera_height_check_position) > 0.01
+	)
+	if (
+		not force_check
+		and _camera_height_check_timer > 0.0
+		and not position_changed
+		and is_equal_approx(desired_height, _camera_height_check_target)
+	):
+		return _camera_height_limit_cache
+
 	var start := global_position + Vector3.UP * camera_ceiling_clearance
 	var end := global_position + Vector3.UP * (desired_height + camera_ceiling_clearance)
 	var query := PhysicsRayQueryParameters3D.create(start, end)
@@ -209,15 +282,23 @@ func get_camera_height_limit(desired_height: float) -> float:
 
 	var result := get_world_3d().direct_space_state.intersect_ray(query)
 	if result.is_empty():
-		return desired_height
+		_camera_height_limit_cache = desired_height
+	else:
+		var hit_position: Vector3 = result["position"]
+		_camera_height_limit_cache = max(
+			camera_ceiling_clearance,
+			global_position.distance_to(hit_position) - camera_ceiling_clearance
+		)
 
-	var hit_position: Vector3 = result["position"]
-	return max(camera_ceiling_clearance, global_position.distance_to(hit_position) - camera_ceiling_clearance)
+	_camera_height_check_position = global_position
+	_camera_height_check_target = desired_height
+	_camera_height_check_timer = 0.05
+	return _camera_height_limit_cache
 
 func can_jump() -> bool:
 	var jump_height := jump_force * jump_force / (2.0 * gravity)
 	var required_height := stand_camera_y + jump_height
-	return get_camera_height_limit(required_height) >= required_height - camera_ceiling_clearance
+	return get_camera_height_limit(required_height, true) >= required_height - camera_ceiling_clearance
 
 # Check if there's enough headroom to stand up
 func can_stand_up() -> bool:
@@ -323,6 +404,134 @@ func _snap_up_to_stairs_check(delta) -> bool:
 # --------------------
 func get_camera() -> Camera3D:
 	return camera
+
+func set_dialogue_active(active: bool):
+	is_in_dialogue = active
+
+	var prompt := get_node_or_null("CameraPivot/Camera3D/HUD/InteractionPrompt")
+	if prompt:
+		if active:
+			prompt.visible = false
+		elif interaction_manager and interaction_manager.has_method("update_prompt"):
+			interaction_manager.update_prompt()
+		else:
+			prompt.visible = false
+
+	var crosshair_layer := get_node_or_null("CameraPivot/Camera3D/HUD/CrosshairLayer")
+	if crosshair_layer:
+		crosshair_layer.visible = not active
+		if crosshair_layer.has_method("set_visible_crosshair"):
+			crosshair_layer.set_visible_crosshair(not active)
+
+func set_inventory_active(active: bool):
+	is_inventory_open = active
+	var prompt := get_node_or_null("CameraPivot/Camera3D/HUD/InteractionPrompt")
+	if prompt:
+		if active or is_in_dialogue:
+			prompt.visible = false
+		elif interaction_manager and interaction_manager.has_method("update_prompt"):
+			interaction_manager.update_prompt()
+		else:
+			prompt.visible = false
+
+	var crosshair_layer := get_node_or_null("CameraPivot/Camera3D/HUD/CrosshairLayer")
+	if crosshair_layer:
+		crosshair_layer.visible = not active and not is_in_dialogue
+		if crosshair_layer.has_method("set_visible_crosshair"):
+			crosshair_layer.set_visible_crosshair(not active and not is_in_dialogue)
+
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if active else Input.MOUSE_MODE_CAPTURED)
+
+func set_map_active(active: bool) -> void:
+	is_map_open = active
+	var prompt := get_node_or_null("CameraPivot/Camera3D/HUD/InteractionPrompt")
+	if prompt:
+		prompt.visible = false
+
+	var crosshair_layer := get_node_or_null("CameraPivot/Camera3D/HUD/CrosshairLayer")
+	if crosshair_layer:
+		crosshair_layer.visible = not active
+		if crosshair_layer.has_method("set_visible_crosshair"):
+			crosshair_layer.set_visible_crosshair(not active)
+
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if active else Input.MOUSE_MODE_CAPTURED)
+
+func enter_vehicle(vehicle: Node3D) -> void:
+	current_vehicle = vehicle
+	is_in_vehicle = true
+	velocity = Vector3.ZERO
+	rotation.y = vehicle.global_rotation.y + PI / 2.0
+	vehicle_camera_distance = 8.0
+	vehicle_camera_yaw_offset = 0.0
+	update_vehicle_camera_position()
+	camera.fov = 70.0
+	var weapon_sprite := camera.get_node_or_null("WeaponSprite")
+	if weapon_sprite:
+		weapon_sprite.visible = false
+	if weapon_manager:
+		weapon_manager.visible = false
+	var prompt := get_node_or_null("CameraPivot/Camera3D/HUD/InteractionPrompt")
+	if prompt:
+		prompt.visible = false
+	var crosshair_layer := get_node_or_null("CameraPivot/Camera3D/HUD/CrosshairLayer")
+	if crosshair_layer:
+		crosshair_layer.visible = false
+		if crosshair_layer.has_method("set_visible_crosshair"):
+			crosshair_layer.set_visible_crosshair(false)
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+func sync_vehicle_pose(vehicle: Node3D, height: float, delta: float = 0.016) -> void:
+	if not is_in_vehicle or vehicle != current_vehicle:
+		return
+	global_position = vehicle.global_position + Vector3.UP * height
+	var target_yaw := vehicle.global_rotation.y + PI / 2.0 + vehicle_camera_yaw_offset
+	rotation.y = lerp_angle(
+		rotation.y,
+		target_yaw,
+		clamp(vehicle_camera_follow_speed * delta, 0.0, 1.0)
+	)
+	velocity = Vector3.ZERO
+
+func update_vehicle_camera_position() -> void:
+	camera.position = Vector3(0.0, vehicle_camera_height, vehicle_camera_distance)
+
+func update_vehicle_camera_yaw_offset() -> void:
+	if not is_instance_valid(current_vehicle):
+		return
+	var vehicle_yaw := current_vehicle.global_rotation.y + PI / 2.0
+	vehicle_camera_yaw_offset = wrapf(rotation.y - vehicle_yaw, -PI, PI)
+
+func exit_vehicle(vehicle: Node3D) -> void:
+	if vehicle != current_vehicle:
+		return
+	current_vehicle = null
+	is_in_vehicle = false
+	var side_position := vehicle.global_position + vehicle.global_transform.basis.z * 2.5
+	var ray_start := side_position + Vector3.UP * 4.0
+	var ray_end := side_position + Vector3.DOWN * 4.0
+	var query := PhysicsRayQueryParameters3D.create(ray_start, ray_end)
+	query.exclude = [self, vehicle, vehicle.get_node_or_null("VehicleCollision")]
+	var result := get_world_3d().direct_space_state.intersect_ray(query)
+	if result.is_empty():
+		global_position = side_position + Vector3.UP
+	else:
+		global_position = result["position"] + Vector3.UP
+	camera.position = Vector3.ZERO
+	camera.fov = 85.0
+	var weapon_sprite := camera.get_node_or_null("WeaponSprite")
+	if weapon_sprite:
+		weapon_sprite.visible = true
+	if weapon_manager:
+		weapon_manager.visible = true
+	var crosshair_layer := get_node_or_null("CameraPivot/Camera3D/HUD/CrosshairLayer")
+	if crosshair_layer:
+		crosshair_layer.visible = true
+		if crosshair_layer.has_method("set_visible_crosshair"):
+			crosshair_layer.set_visible_crosshair(true)
+	if interaction_manager:
+		interaction_manager.suppress_interaction_until_release()
+		interaction_manager.check_for_interactable()
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 func is_moving() -> bool:
 	return Vector2(velocity.x, velocity.z).length() > 0.1

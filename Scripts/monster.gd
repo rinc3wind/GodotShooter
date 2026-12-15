@@ -9,6 +9,8 @@ class_name Monster
 @export var detection_range := 20.0
 @export var attack_range := 2.0
 @export var visibility_check_interval := 0.1
+@export var path_update_interval := 0.1
+@export var corpse_lifetime := 10.0
 
 # --------------------
 # References
@@ -23,6 +25,8 @@ var is_attacking := false
 var is_awake := false
 var is_dead := false
 var _visibility_check_timer := 0.0
+var _path_update_timer := 0.0
+var _last_path_target := Vector3.INF
 var _can_see_player := false
 
 # Damage accumulation (batches multiple hits in one frame)
@@ -77,9 +81,9 @@ func _physics_process(delta):
 			return  # Stay dormant
 	
 	# Behavior when awake
-	var distance_to_player := global_position.distance_to(player.global_position)
+	var distance_squared_to_player := global_position.distance_squared_to(player.global_position)
 	
-	if distance_to_player <= attack_range and _can_see_player:
+	if distance_squared_to_player <= attack_range * attack_range and _can_see_player:
 		start_attack()
 	else:
 		move_toward_player(delta)
@@ -90,7 +94,16 @@ func _physics_process(delta):
 func move_toward_player(_delta):
 	if player == null: return
 
-	nav_agent.target_position = player.global_position
+	_path_update_timer -= _delta
+	var player_position := player.global_position
+	if (
+		_path_update_timer <= 0.0
+		or _last_path_target == Vector3.INF
+		or player_position.distance_squared_to(_last_path_target) > 1.0
+	):
+		nav_agent.target_position = player_position
+		_last_path_target = player_position
+		_path_update_timer = path_update_interval
 	
 	var current_pos := global_transform.origin
 	var next_path_pos := nav_agent.get_next_path_position()
@@ -173,6 +186,8 @@ func die():
 			death_duration = float(sprite.sprite_frames.get_frame_count("death")) / fps
 
 	await get_tree().create_timer(death_duration).timeout
+	if corpse_lifetime > 0.0:
+		await get_tree().create_timer(corpse_lifetime).timeout
 	if is_instance_valid(self):
 		queue_free()
 
@@ -184,8 +199,8 @@ func can_see_player() -> bool:
 		return false
 	
 	# Check distance first (optimization)
-	var distance := global_position.distance_to(player.global_position)
-	if distance > detection_range:
+	var distance_squared := global_position.distance_squared_to(player.global_position)
+	if distance_squared > detection_range * detection_range:
 		return false
 	
 	# Raycast to player's chest height

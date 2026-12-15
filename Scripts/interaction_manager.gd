@@ -12,6 +12,7 @@ var _check_timer := 0.0
 
 # UI reference (optional)
 var prompt_label: Label = null
+var _interaction_blocked_until_release := false
 
 func setup(cam: Camera3D, plr: CharacterBody3D):
 	camera = cam
@@ -26,6 +27,18 @@ func setup(cam: Camera3D, plr: CharacterBody3D):
 		prompt_label = hud.get_node_or_null("InteractionPrompt")
 
 func _process(_delta):
+	if _interaction_blocked_until_release:
+		if not Input.is_action_pressed("interact"):
+			_interaction_blocked_until_release = false
+		return
+
+	if player and (player.is_in_dialogue or player.is_inventory_open or player.is_in_vehicle):
+		if current_interactable:
+			current_interactable.on_unfocused()
+			current_interactable = null
+			update_prompt()
+		return
+
 	_check_timer -= _delta
 	if _check_timer <= 0.0:
 		_check_timer = check_interval
@@ -35,6 +48,9 @@ func _process(_delta):
 	if Input.is_action_just_pressed("interact"):
 		if current_interactable:
 			current_interactable.interact(player)
+
+func suppress_interaction_until_release() -> void:
+	_interaction_blocked_until_release = true
 
 func check_for_interactable():
 	if not camera:
@@ -77,6 +93,11 @@ func get_interactable_from_collision(collider) -> Interactable:
 	# Check if the collider itself is an Interactable
 	if collider is Interactable:
 		return collider
+
+	if collider.has_meta("interactable_owner"):
+		var owner = collider.get_meta("interactable_owner")
+		if owner is Interactable:
+			return owner
 	
 	# Check if collider has Interactable script
 	if collider.get_script():
@@ -97,7 +118,9 @@ func update_prompt():
 	if not prompt_label:
 		return
 	
-	if current_interactable:
+	if player and (player.is_in_dialogue or player.is_inventory_open):
+		prompt_label.visible = false
+	elif current_interactable:
 		prompt_label.text = current_interactable.get_prompt()
 		prompt_label.visible = true
 	else:

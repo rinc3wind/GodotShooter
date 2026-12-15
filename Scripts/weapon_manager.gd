@@ -39,6 +39,7 @@ func equip_weapon(index: int):
 	# Show new weapon
 	current_weapon = weapons[index]
 	current_weapon.visible = true
+	current_weapon.on_equipped()
 
 func get_camera_recoil() -> float:
 	if current_weapon:
@@ -53,6 +54,8 @@ func _input(event):
 		equip_weapon(1)
 	elif event.is_action_pressed("weapon_3"):
 		equip_weapon(2)
+	elif event.is_action_pressed("weapon_4"):
+		equip_weapon(3)
 
 func get_current_ammo() -> String:
 	if current_weapon:
