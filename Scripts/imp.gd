@@ -25,7 +25,7 @@ func on_attack_start():
 	
 	# Throw fireball after a short delay (animation windup)
 	await get_tree().create_timer(0.3).timeout
-	if !is_playing_damage_animation:
+	if is_attacking and not is_dead and not is_playing_damage_animation and is_instance_valid(player):
 		throw_fireball()
 
 func get_attack_duration() -> float:

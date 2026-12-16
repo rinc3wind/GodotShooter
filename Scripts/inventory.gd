@@ -18,6 +18,9 @@ var placements: Dictionary = {}
 var held_item: Weapon
 var held_origin := Vector2i(-1, -1)
 var hovered_cell := Vector2i(-1, -1)
+var _empty_style := StyleBoxFlat.new()
+var _occupied_style: StyleBoxFlat
+var _hover_style: StyleBoxFlat
 var items_initialized := false
 
 func _ready() -> void:
@@ -74,6 +77,17 @@ func _build_ui() -> void:
 	item_visuals.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	grid_area.add_child(item_visuals)
 
+	_empty_style.bg_color = Color(0.08, 0.1, 0.14, 0.9)
+	_empty_style.border_color = Color(0.3, 0.35, 0.45, 1.0)
+	_empty_style.set_border_width_all(1)
+	_empty_style.set_corner_radius_all(3)
+	_occupied_style = _empty_style.duplicate()
+	_occupied_style.bg_color = Color(0.16, 0.2, 0.28, 0.95)
+	_occupied_style.border_color = Color(0.55, 0.65, 0.9, 1.0)
+	_hover_style = _empty_style.duplicate()
+	_hover_style.bg_color = Color(0.18, 0.22, 0.3, 0.95)
+	_hover_style.border_color = Color(0.8, 0.85, 1.0, 1.0)
+
 	for _index in COLUMNS * ROWS:
 		var slot := _create_slot()
 		grid.add_child(slot)
@@ -93,12 +107,10 @@ func set_weapons(weapons: Array[Weapon]) -> void:
 		Vector2i(0, 2),
 	]
 	for index in weapons.size():
-		if index >= starting_positions.size():
-			break
-		if not _place_item(weapons[index], starting_positions[index]):
+		if index >= starting_positions.size() or not _place_item(weapons[index], starting_positions[index]):
 			_place_item(weapons[index], _find_first_fit(weapons[index]))
 	items_initialized = true
-	_refresh_slots()
+	_refresh_item_visuals()
 
 func _create_slot() -> Button:
 	var slot := Button.new()
@@ -107,26 +119,13 @@ func _create_slot() -> Button:
 	slot.focus_mode = Control.FOCUS_NONE
 	slot.mouse_filter = Control.MOUSE_FILTER_STOP
 
-	var normal_style := StyleBoxFlat.new()
-	normal_style.bg_color = Color(0.08, 0.1, 0.14, 0.9)
-	normal_style.border_color = Color(0.3, 0.35, 0.45, 1.0)
-	normal_style.set_border_width_all(1)
-	normal_style.set_corner_radius_all(3)
-	slot.add_theme_stylebox_override("normal", normal_style)
-
-	var hover_style := normal_style.duplicate()
-	hover_style.bg_color = Color(0.18, 0.22, 0.3, 0.95)
-	hover_style.border_color = Color(0.8, 0.85, 1.0, 1.0)
-	slot.add_theme_stylebox_override("hover", hover_style)
+	slot.add_theme_stylebox_override("normal", _empty_style)
+	slot.add_theme_stylebox_override("hover", _hover_style)
 	return slot
 
-func _fill_slot(slot: Button, weapon: Weapon) -> void:
-	for child in slot.get_children():
-		child.queue_free()
-
-	_set_slot_style(slot, weapon != null)
-
 func _on_slot_pressed(index: int) -> void:
+	if index < 0 or index >= items.size() or (not held_item and not items[index]):
+		return
 	var cell := Vector2i(index % COLUMNS, index / COLUMNS)
 
 	if held_item:
@@ -149,17 +148,9 @@ func _on_slot_pressed(index: int) -> void:
 			held_origin = placements[held_item]
 			_remove_item(held_item)
 
-	_refresh_slots()
+	_refresh_item_visuals()
 	_update_title()
 	_update_held_icon()
-
-func _refresh_slots() -> void:
-	if not grid:
-		return
-	for index in grid.get_child_count():
-		_fill_slot(grid.get_child(index), items[index])
-	_refresh_item_visuals()
-	_refresh_preview()
 
 func _refresh_item_visuals() -> void:
 	if not item_visuals:
@@ -204,13 +195,9 @@ func _refresh_item_visuals() -> void:
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		visual.add_child(label)
 
-func _set_slot_style(slot: Button, occupied: bool) -> void:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.16, 0.2, 0.28, 0.95) if occupied else Color(0.08, 0.1, 0.14, 0.9)
-	style.border_color = Color(0.55, 0.65, 0.9, 1.0) if occupied else Color(0.3, 0.35, 0.45, 1.0)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(3)
-	slot.add_theme_stylebox_override("normal", style)
+func _set_cell(index: int, item: Weapon) -> void:
+	items[index] = item
+	grid.get_child(index).add_theme_stylebox_override("normal", _occupied_style if item else _empty_style)
 
 func _update_title() -> void:
 	if held_item:
@@ -277,6 +264,8 @@ func _can_place(weapon: Weapon, origin: Vector2i, ignored_weapon: Weapon = null)
 	if origin.x < 0 or origin.y < 0:
 		return false
 	var size: Vector2i = weapon.inventory_size
+	if size.x <= 0 or size.y <= 0:
+		return false
 	if origin.x + size.x > COLUMNS or origin.y + size.y > ROWS:
 		return false
 	for y in size.y:
@@ -292,7 +281,7 @@ func _place_item(weapon: Weapon, origin: Vector2i) -> bool:
 	var size: Vector2i = weapon.inventory_size
 	for y in size.y:
 		for x in size.x:
-			items[(origin.y + y) * COLUMNS + origin.x + x] = weapon
+			_set_cell((origin.y + y) * COLUMNS + origin.x + x, weapon)
 	placements[weapon] = origin
 	return true
 
@@ -303,7 +292,7 @@ func _remove_item(weapon: Weapon) -> void:
 	var size: Vector2i = weapon.inventory_size
 	for y in size.y:
 		for x in size.x:
-			items[(origin.y + y) * COLUMNS + origin.x + x] = null
+			_set_cell((origin.y + y) * COLUMNS + origin.x + x, null)
 	placements.erase(weapon)
 
 func _find_first_fit(weapon: Weapon) -> Vector2i:

@@ -26,13 +26,20 @@ func setup(cam: Camera3D, plr: CharacterBody3D):
 	if hud:
 		prompt_label = hud.get_node_or_null("InteractionPrompt")
 
+func _interaction_blocked() -> bool:
+	return not player or player.is_in_dialogue or player.is_inventory_open or player.is_map_open or player.is_in_vehicle
+
 func _process(_delta):
 	if _interaction_blocked_until_release:
 		if not Input.is_action_pressed("interact"):
 			_interaction_blocked_until_release = false
 		return
 
-	if player and (player.is_in_dialogue or player.is_inventory_open or player.is_in_vehicle):
+	if not is_instance_valid(current_interactable) and current_interactable != null:
+		current_interactable = null
+		update_prompt()
+
+	if _interaction_blocked():
 		if current_interactable:
 			current_interactable.on_unfocused()
 			current_interactable = null
@@ -48,12 +55,15 @@ func _process(_delta):
 	if Input.is_action_just_pressed("interact"):
 		if current_interactable:
 			current_interactable.interact(player)
+			if not is_instance_valid(current_interactable) or current_interactable.is_queued_for_deletion():
+				current_interactable = null
+			update_prompt()
 
 func suppress_interaction_until_release() -> void:
 	_interaction_blocked_until_release = true
 
 func check_for_interactable():
-	if not camera:
+	if not camera or _interaction_blocked():
 		return
 	
 	var space_state := camera.get_world_3d().direct_space_state
@@ -63,7 +73,7 @@ func check_for_interactable():
 	var to := from - camera.global_transform.basis.z * interaction_range
 	
 	var query := PhysicsRayQueryParameters3D.create(from, to)
-	query.exclude = [player]
+	query.exclude = [player.get_rid()]
 	query.collide_with_areas = true
 	query.collide_with_bodies = true
 	
@@ -99,12 +109,6 @@ func get_interactable_from_collision(collider) -> Interactable:
 		if owner is Interactable:
 			return owner
 	
-	# Check if collider has Interactable script
-	if collider.get_script():
-		var script_path = collider.get_script().get_path()
-		if "interactable" in script_path.to_lower():
-			return collider
-	
 	# Check parent nodes
 	var parent = collider.get_parent()
 	while parent:
@@ -118,7 +122,7 @@ func update_prompt():
 	if not prompt_label:
 		return
 	
-	if player and (player.is_in_dialogue or player.is_inventory_open):
+	if _interaction_blocked():
 		prompt_label.visible = false
 	elif current_interactable:
 		prompt_label.text = current_interactable.get_prompt()

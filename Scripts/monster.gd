@@ -64,8 +64,14 @@ func _physics_process(delta):
 		damage_this_frame = 0
 		damage_positions.clear()
 	
-	if is_dead or is_attacking or player == null or is_playing_damage_animation:
+	if is_dead or is_attacking or is_playing_damage_animation:
 		return
+	if not is_instance_valid(player):
+		player = GameManager.get_player()
+		if not is_instance_valid(player):
+			return
+		_visibility_check_timer = 0.0
+		_path_update_timer = 0.0
 
 	_visibility_check_timer -= delta
 	if _visibility_check_timer <= 0.0:
@@ -131,6 +137,8 @@ func start_attack():
 	
 	# Wait for attack animation/logic
 	await get_tree().create_timer(get_attack_duration()).timeout
+	if is_dead:
+		return
 	
 	is_attacking = false
 	on_attack_end()

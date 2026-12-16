@@ -8,7 +8,8 @@ func _ready():
 	interaction_prompt = "Press E to pick up " + item_name
 
 func interact(player):
-	if player.has_method("heal"):
-		player.heal(heal_amount)
-		print("Picked up ", item_name, " - healed ", heal_amount)
+	if is_queued_for_deletion() or not player.has_method("heal") or heal_amount <= 0:
+		return
+	if player.heal(heal_amount) == false:
+		return
 	queue_free()

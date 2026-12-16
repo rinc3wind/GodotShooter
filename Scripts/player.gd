@@ -40,6 +40,7 @@ extends CharacterBody3D
 # Stats
 # --------------------
 @export var health := 100
+@onready var _spawn_health: int = health
 
 var is_crouching := false
 var look_angle := 0.0
@@ -276,7 +277,7 @@ func get_camera_height_limit(desired_height: float, force_check := false) -> flo
 	var start := global_position + Vector3.UP * camera_ceiling_clearance
 	var end := global_position + Vector3.UP * (desired_height + camera_ceiling_clearance)
 	var query := PhysicsRayQueryParameters3D.create(start, end)
-	query.exclude = [self]
+	query.exclude = [get_rid()]
 	query.collision_mask = collision_mask
 	query.collide_with_areas = false
 
@@ -325,7 +326,7 @@ func can_stand_up() -> bool:
 		var to: Vector3 = from + Vector3.UP * check_distance
 
 		var query := PhysicsRayQueryParameters3D.create(from, to)
-		query.exclude = [self]
+		query.exclude = [get_rid()]
 		query.collision_mask = 0xFFFFFFFF  # Check ALL layers for debugging
 
 		var result := space_state.intersect_ray(query)
@@ -350,8 +351,10 @@ func update_camera_pitch():
 	camera_pivot.rotation.x = deg_to_rad(final_pitch)
 
 func die():
+	if is_in_vehicle and is_instance_valid(current_vehicle):
+		current_vehicle.exit_vehicle(self)
 	print("Player died! Game Over.")
-	health = 100
+	health = _spawn_health
 	velocity = Vector3.ZERO
 	global_position = Vector3.ZERO
 
@@ -510,7 +513,11 @@ func exit_vehicle(vehicle: Node3D) -> void:
 	var ray_start := side_position + Vector3.UP * 4.0
 	var ray_end := side_position + Vector3.DOWN * 4.0
 	var query := PhysicsRayQueryParameters3D.create(ray_start, ray_end)
-	query.exclude = [self, vehicle, vehicle.get_node_or_null("VehicleCollision")]
+	var excluded: Array[RID] = [get_rid()]
+	var proxy := vehicle.get_node_or_null("VehicleCollision") as CollisionObject3D
+	if proxy:
+		excluded.append(proxy.get_rid())
+	query.exclude = excluded
 	var result := get_world_3d().direct_space_state.intersect_ray(query)
 	if result.is_empty():
 		global_position = side_position + Vector3.UP
@@ -541,6 +548,12 @@ func take_damage(damage: int, _hit_position: Vector3):
 	print("Player took ", damage, " damage! Health now: ", health)
 	if health <= 0:
 		die()
+
+func heal(amount: int) -> bool:
+	if amount <= 0 or health >= _spawn_health:
+		return false
+	health = mini(health + amount, _spawn_health)
+	return true
 
 func get_health() -> int:
 	return health

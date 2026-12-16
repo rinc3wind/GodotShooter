@@ -102,58 +102,76 @@ signal text_signal(argument: String)
 # Careful, this section is repopulated automatically at certain moments.
 #region SUBSYSTEMS
 
-var Animations := preload("res://addons/dialogic/Modules/Core/subsystem_animation.gd").new():
+const _AnimationsSubsystem = preload("res://addons/dialogic/Modules/Core/subsystem_animation.gd")
+var Animations: _AnimationsSubsystem:
 	get: return get_subsystem("Animations")
 
-var Audio := preload("res://addons/dialogic/Modules/Audio/subsystem_audio.gd").new():
+const _AudioSubsystem = preload("res://addons/dialogic/Modules/Audio/subsystem_audio.gd")
+var Audio: _AudioSubsystem:
 	get: return get_subsystem("Audio")
 
-var Backgrounds := preload("res://addons/dialogic/Modules/Background/subsystem_backgrounds.gd").new():
+const _BackgroundsSubsystem = preload("res://addons/dialogic/Modules/Background/subsystem_backgrounds.gd")
+var Backgrounds: _BackgroundsSubsystem:
 	get: return get_subsystem("Backgrounds")
 
-var Choices := preload("res://addons/dialogic/Modules/Choice/subsystem_choices.gd").new():
+const _ChoicesSubsystem = preload("res://addons/dialogic/Modules/Choice/subsystem_choices.gd")
+var Choices: _ChoicesSubsystem:
 	get: return get_subsystem("Choices")
 
-var Expressions := preload("res://addons/dialogic/Modules/Core/subsystem_expression.gd").new():
+const _ExpressionsSubsystem = preload("res://addons/dialogic/Modules/Core/subsystem_expression.gd")
+var Expressions: _ExpressionsSubsystem:
 	get: return get_subsystem("Expressions")
 
-var Glossary := preload("res://addons/dialogic/Modules/Glossary/subsystem_glossary.gd").new():
+const _GlossarySubsystem = preload("res://addons/dialogic/Modules/Glossary/subsystem_glossary.gd")
+var Glossary: _GlossarySubsystem:
 	get: return get_subsystem("Glossary")
 
-var History := preload("res://addons/dialogic/Modules/History/subsystem_history.gd").new():
+const _HistorySubsystem = preload("res://addons/dialogic/Modules/History/subsystem_history.gd")
+var History: _HistorySubsystem:
 	get: return get_subsystem("History")
 
-var Inputs := preload("res://addons/dialogic/Modules/Core/subsystem_input.gd").new():
+const _InputsSubsystem = preload("res://addons/dialogic/Modules/Core/subsystem_input.gd")
+var Inputs: _InputsSubsystem:
 	get: return get_subsystem("Inputs")
 
-var Jump := preload("res://addons/dialogic/Modules/Jump/subsystem_jump.gd").new():
+const _JumpSubsystem = preload("res://addons/dialogic/Modules/Jump/subsystem_jump.gd")
+var Jump: _JumpSubsystem:
 	get: return get_subsystem("Jump")
 
-var PortraitContainers := preload("res://addons/dialogic/Modules/Character/subsystem_containers.gd").new():
+const _PortraitContainersSubsystem = preload("res://addons/dialogic/Modules/Character/subsystem_containers.gd")
+var PortraitContainers: _PortraitContainersSubsystem:
 	get: return get_subsystem("PortraitContainers")
 
-var Portraits := preload("res://addons/dialogic/Modules/Character/subsystem_portraits.gd").new():
+const _PortraitsSubsystem = preload("res://addons/dialogic/Modules/Character/subsystem_portraits.gd")
+var Portraits: _PortraitsSubsystem:
 	get: return get_subsystem("Portraits")
 
-var Save := preload("res://addons/dialogic/Modules/Save/subsystem_save.gd").new():
+const _SaveSubsystem = preload("res://addons/dialogic/Modules/Save/subsystem_save.gd")
+var Save: _SaveSubsystem:
 	get: return get_subsystem("Save")
 
-var Settings := preload("res://addons/dialogic/Modules/Settings/subsystem_settings.gd").new():
+const _SettingsSubsystem = preload("res://addons/dialogic/Modules/Settings/subsystem_settings.gd")
+var Settings: _SettingsSubsystem:
 	get: return get_subsystem("Settings")
 
-var Styles := preload("res://addons/dialogic/Modules/Style/subsystem_styles.gd").new():
+const _StylesSubsystem = preload("res://addons/dialogic/Modules/Style/subsystem_styles.gd")
+var Styles: _StylesSubsystem:
 	get: return get_subsystem("Styles")
 
-var Text := preload("res://addons/dialogic/Modules/Text/subsystem_text.gd").new():
+const _TextSubsystem = preload("res://addons/dialogic/Modules/Text/subsystem_text.gd")
+var Text: _TextSubsystem:
 	get: return get_subsystem("Text")
 
-var TextInput := preload("res://addons/dialogic/Modules/TextInput/subsystem_text_input.gd").new():
+const _TextInputSubsystem = preload("res://addons/dialogic/Modules/TextInput/subsystem_text_input.gd")
+var TextInput: _TextInputSubsystem:
 	get: return get_subsystem("TextInput")
 
-var VAR := preload("res://addons/dialogic/Modules/Variable/subsystem_variables.gd").new():
+const _VARSubsystem = preload("res://addons/dialogic/Modules/Variable/subsystem_variables.gd")
+var VAR: _VARSubsystem:
 	get: return get_subsystem("VAR")
 
-var Voice := preload("res://addons/dialogic/Modules/Voice/subsystem_voice.gd").new():
+const _VoiceSubsystem = preload("res://addons/dialogic/Modules/Voice/subsystem_voice.gd")
+var Voice: _VoiceSubsystem:
 	get: return get_subsystem("Voice")
 
 #endregion

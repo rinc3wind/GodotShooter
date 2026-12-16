@@ -21,10 +21,15 @@ func _ready() -> void:
 	interaction_prompt = "Press E to drive"
 	call_deferred("_build_collision")
 
+func _exit_tree() -> void:
+	if is_instance_valid(driver) and driver.is_inside_tree() and not get_tree().root.is_queued_for_deletion():
+		exit_vehicle(driver)
+
 func interact(player) -> void:
 	if driver:
 		return
 	if player and player.has_method("enter_vehicle"):
+		_collision_check_timer = 0.0
 		driver = player
 		_current_speed = 0.0
 		if _collision_body:
@@ -36,10 +41,6 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(driver):
 		driver = null
 		interaction_prompt = "Press E to drive"
-		return
-
-	if Input.is_action_just_pressed("interact"):
-		exit_vehicle(driver)
 		return
 
 	_collision_check_timer = maxf(_collision_check_timer - delta, 0.0)
@@ -61,11 +62,9 @@ func _physics_process(delta: float) -> void:
 	var steering_factor: float = clamp(abs(_current_speed) / drive_speed, 0.0, 1.0)
 	var steering_direction := signf(_current_speed)
 	rotate_y(-steering * steering_speed * delta * steering_factor * steering_direction)
-	_sync_collision_proxy()
 	var motion := -global_transform.basis.x * _current_speed * delta
 	if not _is_motion_blocked(motion):
 		global_position += motion
-		_sync_collision_proxy()
 	else:
 		_current_speed = move_toward(_current_speed, 0.0, braking * delta)
 
@@ -89,12 +88,11 @@ func _build_collision() -> void:
 		return
 
 	_collision_body = CharacterBody3D.new()
-	_collision_body.name = name + "Collision"
+	_collision_body.name = "VehicleCollision"
 	_collision_body.collision_layer = 1
 	_collision_body.collision_mask = 1
 	_collision_body.set_meta("interactable_owner", self)
-	get_parent().add_child(_collision_body)
-	_collision_body.global_transform = global_transform
+	add_child(_collision_body)
 
 	for node in find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := node as MeshInstance3D
@@ -107,12 +105,6 @@ func _build_collision() -> void:
 		collision_shape.shape = shape
 		_collision_body.add_child(collision_shape)
 		collision_shape.global_transform = mesh_instance.global_transform
-
-func _sync_collision_proxy() -> void:
-	if not _collision_body:
-		return
-	_collision_body.global_position = global_position
-	_collision_body.global_rotation = global_rotation
 
 func _is_motion_blocked(motion: Vector3) -> bool:
 	if motion.length_squared() <= 0.000001:

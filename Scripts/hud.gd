@@ -50,14 +50,14 @@ func update_hud():
 		ammo_label.text = "AMMO: --"
 
 func toggle_inventory() -> void:
-	if not inventory:
+	if not inventory or not player or player.is_map_open or player.is_in_dialogue or player.is_in_vehicle:
 		return
 	inventory.toggle()
 	if player and player.has_method("set_inventory_active"):
 		player.set_inventory_active(inventory.is_open)
 
 func toggle_map() -> void:
-	if not map_overlay or not player or player.is_inventory_open:
+	if not map_overlay or not player or player.is_inventory_open or player.is_in_dialogue or player.is_in_vehicle:
 		return
 	map_overlay.toggle()
 	player.set_map_active(map_overlay.visible)
